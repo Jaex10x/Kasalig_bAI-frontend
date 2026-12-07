@@ -15,13 +15,27 @@ export const LEARNING_ENDPOINTS = {
   school: '/api/learning/school',
   schoolRecord: (kind, id) => `/api/learning/school/${kind}/${enc(id)}`,
   roster: '/api/learning/roster',
-  // Resource library PDFs (ResourceFileController).
+  // Resource library uploads: PDF, Word, PowerPoint, text (ResourceFileController).
   resourceUpload: '/api/learning/resources',
   resourceFile: (id) => `/api/learning/resources/${enc(id)}/file`,
 };
 
-/** Largest PDF the backend accepts (ResourceFileService.MAX_BYTES). */
+/** Largest file the backend accepts (ResourceFileService.MAX_BYTES). */
 export const MAX_RESOURCE_BYTES = 20 * 1024 * 1024;
+
+/** File endings the resource library accepts (DocumentReader.Format on the backend). */
+export const RESOURCE_EXTENSIONS = ['.pdf', '.docx', '.doc', '.pptx', '.ppt', '.txt', '.md'];
+
+/** For the file picker's accept attribute. */
+export const RESOURCE_ACCEPT = [
+  ...RESOURCE_EXTENSIONS,
+  'application/pdf',
+  'application/msword',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  'application/vnd.ms-powerpoint',
+  'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+  'text/plain',
+].join(',');
 
 const E = LEARNING_ENDPOINTS;
 
@@ -39,8 +53,9 @@ export function learningApi(request) {
     putClassRecord: (kind, id, body, studentId) => request('PUT', E.classRecord(kind, id, studentId), body),
     deleteClassRecord: (kind, id) => request('DELETE', E.classRecord(kind, id)),
     /**
-     * Uploads a PDF as a new resource. form: FormData with file, title, topicId, competencyId, note.
-     * Returns the resource record, with file: { name, size, pages, readable }.
+     * Uploads a document (PDF, Word, PowerPoint, text) as a new resource. form: FormData with file,
+     * title, topicId, competencyId, note. Returns the resource record, with
+     * file: { name, format, contentType, viewable, size, pages, readable }.
      * (Deleting uses deleteClassRecord('resources', id), which removes the file too.)
      */
     uploadResource: (form) => request('POST', E.resourceUpload, form),

@@ -70,8 +70,7 @@ function App() {
           {/* Student: assess → gap report → learning path → practice → mastery check */}
           <Route path="my-courses" element={student(<StudentCourses />)} />
           <Route path="notes" element={student(<CourseNotes />)} />
-          <Route path="notes/:topicId" element={student(<CourseNotes />)} />
-          <Route path="guide/:topicId" element={student(<StudyGuide />)} />
+          <Route path="notes/:topicId" element={student(<CourseNotes />)} />          <Route path="guide/:topicId" element={student(<StudyGuide />)} />
           <Route path="quiz" element={student(<QuizPicker />)} />
           <Route path="quiz/:quizId" element={student(<QuizScreen mode="quiz" />)} />
           <Route path="results" element={student(<RecommendationHub />)} />

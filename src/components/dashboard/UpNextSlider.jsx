@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { subjectById } from '../../data/curriculum';
 import { CHECK_SIZE } from '../../lib/engine';
 import TopicArt from './TopicArt';
-import useOpenResource, { isUploaded } from '../../hooks/useOpenResource';
+import useOpenResource, { isUploaded, openLabel } from '../../hooks/useOpenResource';
 
 // Cover colour per course: a warm palette (burnt orange, brick red, dark ochre).
 // Each keeps white text at 6.7:1 or better.
@@ -46,7 +46,7 @@ function cardFor(rec, { status, quizzes, diagnostics }) {
         title: rec.title,
         label: rec.fromTeacher ? 'From your teacher' : rec.meta?.split(' · ')[0] ?? 'Material',
         time: rec.meta?.split(' · ')[1] ?? 'Study material',
-        cta: rec.resource?.file ? 'Open PDF' : rec.url ? 'Open' : 'I studied this',
+        cta: rec.resource?.file ? openLabel(rec.resource) : rec.url ? 'Open' : 'I studied this',
       };
     case 'tutor':
       return { ...base, label: 'Ask Kasalig', time: 'Chat', cta: 'Start chat' };

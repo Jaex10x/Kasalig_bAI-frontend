@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 import { SEVERITIES } from '../../data/curriculum';
 import { formatDate } from '../../hooks/dashboardHooks';
 import { GapTypeChip, SeverityChip } from './DashWidgets';
-import useOpenResource, { isUploaded } from '../../hooks/useOpenResource';
+import useOpenResource, { isUploaded, openLabel } from '../../hooks/useOpenResource';
 import { ArrowIcon, BookIcon, BulbIcon, ChatIcon, CheckIcon, DocIcon, LinkIcon, PencilIcon, PlayIcon, QuizIcon, SparkleIcon } from './DashIcons';
 
 const KINDS = {
@@ -38,7 +38,7 @@ export function RecCard({ rec, rank, onDone, compact = false }) {
           onDone?.(rec.key);
         }}
       >
-        {busy ? 'Opening…' : 'Open PDF'} <ArrowIcon size={15} />
+        {busy ? 'Opening…' : openLabel(rec.resource)} <ArrowIcon size={15} />
       </button>
     );
   } else if (rec.kind === 'resource' && rec.url) {

@@ -2437,6 +2437,27 @@ button.kd-res-item:disabled { cursor: progress; }
 .kd-res-badge.is-ai { background: #efe7ff; color: #6d28d9; }
 .kd-res-badge.is-warn { background: #fdecc8; color: #8a4b08; }
 .kd-res-confirm { display: inline-flex; align-items: center; gap: 8px; flex-shrink: 0; }
+.kd-res-badge.is-new { margin: 0 0 0 6px; padding: 1px 7px; background: #d9f5e8; color: #065f46; vertical-align: 1px; }
+
+/* Teacher uploads and links in the student's course notes */
+.kd-material-btn { grid-template-columns: 34px minmax(0, 1fr) auto; }
+.kd-material-btn small { display: block; }
+.kd-material-note { margin-top: 2px; font-style: italic; font-weight: 500; }
+.kd-material-action {
+  padding: 4px 10px;
+  border-radius: 9999px;
+  background: var(--kd-panel);
+  color: var(--kd-ink);
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.kd-material-btn:hover .kd-material-action { background: var(--kd-orange); color: #ffffff; }
+.kd-note-teacher .kd-res-list { padding-left: 0; }
+.kd-note-teacher .kd-res-list li + li { margin-top: 0; }
+#kd-note-teacher { scroll-margin-top: 16px; }
+.kd-note-teacher-callout { margin-top: 10px; padding: 10px 14px; border-radius: 12px; background: #d9f5e8; color: #065f46; font-size: 13.5px; font-weight: 600; }
+.kd-note-teacher-callout a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
 .kd-btn-danger { background: #b42318; color: #ffffff; }
 .kd-btn-danger:hover:not(:disabled) { background: #912018; }
 
