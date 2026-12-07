@@ -7,7 +7,7 @@ import { formatDate, useStudentProgress } from '../../hooks/dashboardHooks';
 import useGapInsights, { missedIn } from '../../hooks/useGapInsights';
 import { Bar, EmptyState, GapTypeChip, LevelChip, MasteryRing, SeverityChip } from '../../components/dashboard/DashWidgets';
 import { ArrowIcon, ChatIcon, CheckIcon, SparkleIcon, XIcon } from '../../components/dashboard/DashIcons';
-import useOpenResource, { canOpen, isUploaded, resourceMeta } from '../../hooks/useOpenResource';
+import useOpenResource, { canOpen, openLabel, resourceMeta } from '../../hooks/useOpenResource';
 import { ChangesPanel, RecCard } from '../../components/dashboard/Recommendations';
 import NotFound from '../shared/NotFound';
 
@@ -221,7 +221,7 @@ export default function RecommendationHub() {
                             onClick={() => open(material)}
                             disabled={opening === material.id}
                           >
-                            {opening === material.id ? 'Opening…' : isUploaded(material) ? 'Open PDF' : 'Open'} <ArrowIcon size={15} />
+                            {opening === material.id ? 'Opening…' : openLabel(material)} <ArrowIcon size={15} />
                           </button>
                         </div>
                       )}

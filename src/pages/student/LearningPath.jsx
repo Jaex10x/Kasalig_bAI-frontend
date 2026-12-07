@@ -9,7 +9,7 @@ import { courseTopicGroups } from '../../lib/courseScope';
 import { formatDate, useStudentProgress } from '../../hooks/dashboardHooks';
 import { EmptyState, GapTypeChip, LangToggle, SeverityChip } from '../../components/dashboard/DashWidgets';
 import { BookIcon, CheckIcon, FlagIcon, LockIcon, PencilIcon, SearchIcon } from '../../components/dashboard/DashIcons';
-import useOpenResource, { isUploaded, resourceMeta } from '../../hooks/useOpenResource';
+import useOpenResource, { isUploaded, openHint, resourceMeta } from '../../hooks/useOpenResource';
 
 /* ---------------------------------------------------------------------------
  * The personalized learning path. Each open gap is drawn as a centered,
@@ -241,7 +241,7 @@ function PathwayCard({ item, lang, student, attempt }) {
                     {isUploaded(r) ? (
                       <button type="button" className="kd-link-btn" onClick={() => open(r)} disabled={opening === r.id}>
                         {opening === r.id ? `Opening ${r.title}…` : r.title}
-                        <span className="kd-sr-only"> (PDF, opens in a new tab)</span>
+                        <span className="kd-sr-only">{openHint(r)}</span>
                       </button>
                     ) : r.url ? (
                       <a href={r.url} target="_blank" rel="noopener noreferrer">{r.title}</a>

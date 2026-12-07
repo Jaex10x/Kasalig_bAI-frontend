@@ -10,7 +10,7 @@ import { GapTypeChip, LangToggle, SeverityChip } from '../../components/dashboar
 import { ChatIcon, CheckIcon } from '../../components/dashboard/DashIcons';
 import { CodeBlock, NoteSections } from '../../components/dashboard/NoteBlocks';
 import NotFound from '../shared/NotFound';
-import useOpenResource, { canOpen } from '../../hooks/useOpenResource';
+import useOpenResource, { canOpen, openHint } from '../../hooks/useOpenResource';
 import './StudyGuide.css';
 
 /* ---------------------------------------------------------------------------
@@ -42,7 +42,7 @@ function GuideSources({ sources, materialOf, onOpen, opening }) {
                 <li key={s.resourceId}>
                   <button type="button" className="kd-link-btn" onClick={() => onOpen(material)} disabled={opening === material.id}>
                     {opening === material.id ? `Opening ${material.title}…` : material.title}
-                    <span className="kd-sr-only"> (PDF, opens in a new tab)</span>
+                    <span className="kd-sr-only">{openHint(material)}</span>
                   </button>
                   <span className="kd-guide-read">Read by Kasalig AI</span>
                 </li>

@@ -327,13 +327,14 @@ export function useClassData() {
         change(key, (d) => ({ ...d, resources: [...d.resources, saved] }), save('resources', saved.id, saved));
       },
       /**
-       * Uploads a PDF to the resource library. Not optimistic: the server reads the file first
-       * (that can take a few seconds), then it appears in the list. Resolves to the new resource;
-       * rejects with the server's message (e.g. not a PDF, too large).
+       * Uploads a document (PDF, Word, PowerPoint, text) to the resource library. Not optimistic:
+       * the server reads the file first (that can take a few seconds), then it appears in the
+       * list. Resolves to the new resource; rejects with the server's message (e.g. not a
+       * supported file, too large).
        */
       uploadResource: async (file, { title, topicId, competencyId = '', note = '' }) => {
         if (isPreview) {
-          throw new Error('Uploading PDFs needs the Kasalig bAI server, so it is off in preview mode. Paste a link instead.');
+          throw new Error('Uploading files needs the Kasalig bAI server, so it is off in preview mode. Paste a link instead.');
         }
         const form = new FormData();
         form.append('file', file);

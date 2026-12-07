@@ -5,6 +5,8 @@ import { courseTopicGroups } from '../../lib/courseScope';
 import { courseLabel } from '../../data/bsitCurriculum';
 import { hasNotes, noteSlug, notesFor } from '../../data/notes';
 import { useStudentProgress } from '../../hooks/dashboardHooks';
+import useOpenResource from '../../hooks/useOpenResource';
+import MaterialRow from '../../components/dashboard/MaterialRow';
 import { EmptyState } from '../../components/dashboard/DashWidgets';
 import { ArrowIcon, BackIcon, ChatIcon } from '../../components/dashboard/DashIcons';
 import { NoteSections } from '../../components/dashboard/NoteBlocks';
@@ -18,10 +20,47 @@ import NotFound from '../shared/NotFound';
  * further reading.
  * ------------------------------------------------------------------------- */
 
+const newestFirst = (a, b) => (b.addedAt ?? 0) - (a.addedAt ?? 0);
+
+/** The notes and documents teachers uploaded, by topic, newest first. */
+function UploadedNotes({ resources, open, opening }) {
+  const byTopic = new Map();
+  for (const r of [...resources].sort(newestFirst)) {
+    const topic = topicById(r.topicId) ?? { id: '__other', name: 'Other materials' };
+    if (!byTopic.has(topic.id)) byTopic.set(topic.id, { topic, items: [] });
+    byTopic.get(topic.id).items.push(r);
+  }
+
+  return (
+    <section className="kd-stage kd-page">
+      <header className="kd-page-head">
+        <div>
+          <p className="kd-eyebrow">Notes</p>
+          <h1>Course notes</h1>
+          <p>Notes and documents your teacher uploaded for your classes.</p>
+        </div>
+      </header>
+      <div className="kd-library">
+        {[...byTopic.values()].map(({ topic, items }) => (
+          <article key={topic.id} className="kd-card kd-library-topic" style={{ '--c': topic.color, '--t': topic.tint }}>
+            <h2>{topic.name}</h2>
+            <ul className="kd-res-list">
+              {items.map((r) => (
+                <MaterialRow key={r.id} resource={r} open={open} opening={opening} />
+              ))}
+            </ul>
+          </article>
+        ))}
+      </div>
+    </section>
+  );
+}
+
 export default function CourseNotes() {
   const { topicId } = useParams();
   const navigate = useNavigate();
   const { myCourses, gaps, classData } = useStudentProgress();
+  const { open, opening } = useOpenResource();
 
   // Enrolled courses, each with the topics that have notes, in syllabus order. A course without
   // built-in content shows "coming soon".
@@ -42,6 +81,10 @@ export default function CourseNotes() {
   }
 
   if (!allTopics.length) {
+    // No built-in notes for these classes: show what the teachers uploaded instead.
+    if (classData.resources.length) {
+      return <UploadedNotes resources={classData.resources} open={open} opening={opening} />;
+    }
     return (
       <section className="kd-stage kd-page">
         <EmptyState
@@ -84,6 +127,8 @@ export default function CourseNotes() {
   const next = siblings[index + 1];
   const competency = competenciesOf(topicId)[0];
   const gap = gapOf(topicId);
+  // What the teachers uploaded or linked for this topic, newest first.
+  const teacherMaterials = classData.resources.filter((r) => r.topicId === topicId).sort(newestFirst);
 
   return (
     <section className="kd-stage kd-page">
@@ -152,6 +197,13 @@ export default function CourseNotes() {
             </p>
           )}
 
+          {teacherMaterials.length > 0 && (
+            <p className="kd-note-teacher-callout">
+              Your teacher shared {teacherMaterials.length} material{teacherMaterials.length === 1 ? '' : 's'} for this topic.{' '}
+              <a href="#kd-note-teacher">See {teacherMaterials.length === 1 ? 'it' : 'them'}</a>
+            </p>
+          )}
+
           <p className="kd-note-lead">{note.intro}</p>
 
           <nav className="kd-note-toc" aria-label="On this page">
@@ -168,6 +220,17 @@ export default function CourseNotes() {
           </nav>
 
           <NoteSections note={note} />
+
+          {teacherMaterials.length > 0 && (
+            <section className="kd-note-section kd-note-teacher" aria-labelledby="kd-note-teacher">
+              <h3 id="kd-note-teacher" className="kd-note-h">From your teacher</h3>
+              <ul className="kd-res-list">
+                {teacherMaterials.map((r) => (
+                  <MaterialRow key={r.id} resource={r} open={open} opening={opening} />
+                ))}
+              </ul>
+            </section>
+          )}
 
           <div className="kd-note-actions">
             {gap && (

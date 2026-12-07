@@ -493,9 +493,9 @@ export const competencyLabel = (id) => {
 
 /* Which material type helps most for each kind of gap. */
 const BEST_MATERIAL = {
-  concept: ['Video', 'Reading', 'Link', 'PDF', 'Worksheet'],
-  careless: ['Worksheet', 'PDF', 'Video', 'Link', 'Reading'],
-  prerequisite: ['Reading', 'Video', 'PDF', 'Link', 'Worksheet'],
+  concept: ['Video', 'Reading', 'PowerPoint', 'Link', 'PDF', 'Word', 'Text', 'Worksheet'],
+  careless: ['Worksheet', 'PDF', 'Word', 'Text', 'PowerPoint', 'Video', 'Link', 'Reading'],
+  prerequisite: ['Reading', 'Video', 'PDF', 'Word', 'Text', 'PowerPoint', 'Link', 'Worksheet'],
 };
 
 const LESSON_REASON = {

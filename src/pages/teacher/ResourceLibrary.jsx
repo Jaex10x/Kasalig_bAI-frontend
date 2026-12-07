@@ -2,8 +2,8 @@ import { useId, useRef, useState } from 'react';
 import useAuth from '../../context/useAuth';
 import { BUILT_IN_MATERIALS, TOPICS, competenciesOf, competencyById, topicById } from '../../data/curriculum';
 import { formatDate } from '../../hooks/dashboardHooks';
-import useOpenResource, { formatBytes, isUploaded } from '../../hooks/useOpenResource';
-import { MAX_RESOURCE_BYTES } from '../../services/learningApi';
+import useOpenResource, { formatBytes, isUploaded, isViewable, resourceMeta, unreadableReason } from '../../hooks/useOpenResource';
+import { MAX_RESOURCE_BYTES, RESOURCE_ACCEPT, RESOURCE_EXTENSIONS } from '../../services/learningApi';
 import { useClassData } from '../../store/learningStore';
 import {
   BookIcon,
@@ -33,21 +33,30 @@ const isWebLink = (value) => {
   }
 };
 
-const isPdfFile = (file) => file && (file.type === 'application/pdf' || /\.pdf$/i.test(file.name));
+/** ".docx" for "Week 3.DOCX". */
+const extensionOf = (name) => (/\.[^.]+$/.exec(name ?? '')?.[0] ?? '').toLowerCase();
+
+/** The server checks the bytes too; this only catches the obvious mistakes before uploading. */
+const isAcceptedFile = (file) => Boolean(file) && RESOURCE_EXTENSIONS.includes(extensionOf(file.name));
+
+/** "Word", "PowerPoint", ... for the chosen file, before the server has seen it. */
+const FORMAT_OF_EXT = { '.pdf': 'PDF', '.docx': 'Word', '.doc': 'Word', '.pptx': 'PowerPoint', '.ppt': 'PowerPoint', '.txt': 'Text', '.md': 'Text' };
 
 /** "Factoring_Trinomials-v2.pdf" -> "Factoring Trinomials v2". */
 const titleFromFile = (name) =>
   name
-    .replace(/\.pdf$/i, '')
+    .replace(/\.[^.]+$/, '')
     .replace(/[_-]+/g, ' ')
     .replace(/\s+/g, ' ')
     .trim()
     .slice(0, 200);
 
 /**
- * Teachers upload PDFs or link materials to a topic. Students with a gap in that topic see them in
- * their learning path and recommendations, and Kasalig AI reads uploaded PDFs: it recommends the
- * one that fits each student's mistakes (with the pages to read) and builds study guides from it.
+ * Teachers upload notes and documents (PDF, Word, PowerPoint, text) or link materials to a topic.
+ * Every student sees them in their course notes;
+ * students with a gap in the topic also get them in their learning path and recommendations.
+ * Kasalig AI reads uploaded files: it recommends the one that fits each student's mistakes (with
+ * the pages to read) and builds study guides from it.
  */
 export default function ResourceLibrary() {
   const { isPreview } = useAuth();
@@ -70,12 +79,12 @@ export default function ResourceLibrary() {
   const pickFile = (picked) => {
     setResult(null);
     if (!picked) return;
-    if (!isPdfFile(picked)) {
-      setErrors((e) => ({ ...e, file: 'Only PDF files can be uploaded. Save the document as a PDF first.' }));
+    if (!isAcceptedFile(picked)) {
+      setErrors((e) => ({ ...e, file: 'Upload a PDF, Word (.docx, .doc), PowerPoint (.pptx, .ppt) or text (.txt) file.' }));
       return;
     }
     if (picked.size > MAX_RESOURCE_BYTES) {
-      setErrors((e) => ({ ...e, file: `That PDF is ${formatBytes(picked.size)}. The limit is 20 MB.` }));
+      setErrors((e) => ({ ...e, file: `That file is ${formatBytes(picked.size)}. The limit is 20 MB.` }));
       return;
     }
     setErrors((e) => ({ ...e, file: undefined }));
@@ -107,7 +116,7 @@ export default function ResourceLibrary() {
 
   const submitUpload = async () => {
     const next = {};
-    if (!file) next.file = 'Choose a PDF to upload.';
+    if (!file) next.file = 'Choose a file to upload.';
     if (!form.title.trim()) next.title = 'Give the resource a title.';
     setErrors(next);
     if (Object.keys(next).length) return;
@@ -122,16 +131,16 @@ export default function ResourceLibrary() {
         note: form.note.trim(),
       });
       const topic = topicById(saved.topicId)?.name ?? 'this topic';
-      const pages = saved.file?.pages ?? 0;
+      const shared = `“${saved.title}” is in the library, and your students can open it now in their course notes.`;
       setResult(
         saved.file?.readable
           ? {
               tone: 'ok',
-              text: `“${saved.title}” is in the library. Kasalig AI read its ${pages} page${pages === 1 ? '' : 's'} and will recommend it to students with a gap in ${topic}, pointing them to the pages that match their mistakes.`,
+              text: `${shared} Kasalig AI read it and will recommend it to students with a gap in ${topic}, pointing them to the pages that match their mistakes.`,
             }
           : {
               tone: 'warn',
-              text: `“${saved.title}” is in the library, and students with a gap in ${topic} will see it. It has no selectable text (it looks like a scanned document), so Kasalig AI cannot read it to pick pages for them. Upload a text-based PDF for that.`,
+              text: `${shared} Kasalig AI could not read any text in it (a scanned PDF or an old .doc/.ppt file), so it cannot pick pages for students. Upload a text-based PDF, .docx or .pptx for that.`,
             }
       );
       setForm({ ...EMPTY, topicId: form.topicId, type: form.type });
@@ -167,8 +176,9 @@ export default function ResourceLibrary() {
           <p className="kd-eyebrow">Resource library</p>
           <h1>Learning materials</h1>
           <p>
-            Upload PDFs or link videos and worksheets to a topic. Kasalig recommends them to every student with a gap in that
-            topic, and Kasalig AI reads your PDFs to point each student to the pages that match their mistakes.
+            Upload notes and documents or link videos and worksheets to a topic. Every student sees them in their course notes,
+            Kasalig recommends them to students with a gap in that topic, and Kasalig AI reads your files to point each student
+            to the pages that match their mistakes.
           </p>
         </div>
       </header>
@@ -180,13 +190,13 @@ export default function ResourceLibrary() {
             <h2>Add a resource</h2>
             <p>
               {mode === 'upload'
-                ? 'Upload a handout, module or worksheet as a PDF (up to 20 MB). Text-based PDFs work best: Kasalig AI reads them.'
+                ? 'Upload notes, a handout, module or slides as a PDF, Word, PowerPoint or text file (up to 20 MB). Kasalig AI reads PDF, .docx, .pptx and .txt files.'
                 : 'Paste a link to a video, Google Drive file, DepEd Commons page or any other web material.'}
             </p>
           </div>
           <div className="kd-segment" role="group" aria-label="How to add the resource">
             <button type="button" aria-pressed={mode === 'upload'} onClick={() => switchMode('upload')} disabled={busy}>
-              Upload a PDF
+              Upload a file
             </button>
             <button type="button" aria-pressed={mode === 'link'} onClick={() => switchMode('link')} disabled={busy}>
               Paste a link
@@ -197,7 +207,7 @@ export default function ResourceLibrary() {
         <form className="kd-form-grid" onSubmit={submit} noValidate aria-busy={busy}>
           {mode === 'upload' && (
             <div className="kd-field kd-field-wide">
-              <span id={`${ids}-file-label`}>PDF file</span>
+              <span id={`${ids}-file-label`}>File</span>
               {isPreview ? (
                 <p className="kd-upload-off">
                   Uploading needs the Kasalig bAI server, so it is off in preview mode. Use <b>Paste a link</b> instead.
@@ -209,7 +219,7 @@ export default function ResourceLibrary() {
                   </span>
                   <span>
                     <strong>{file.name}</strong>
-                    <small>{formatBytes(file.size)} · PDF</small>
+                    <small>{formatBytes(file.size)} · {FORMAT_OF_EXT[extensionOf(file.name)] ?? 'Document'}</small>
                   </span>
                   <button type="button" className="kd-icon-btn kd-icon-btn-sm" onClick={clearFile} disabled={busy} aria-label={`Remove ${file.name}`}>
                     <XIcon size={16} />
@@ -228,7 +238,7 @@ export default function ResourceLibrary() {
                   <input
                     ref={fileInput}
                     type="file"
-                    accept="application/pdf,.pdf"
+                    accept={RESOURCE_ACCEPT}
                     className="kd-sr-only"
                     aria-labelledby={`${ids}-file-label`}
                     aria-describedby={errors.file ? `${ids}-file-error` : undefined}
@@ -237,8 +247,8 @@ export default function ResourceLibrary() {
                   <span className="kd-upload-icon" aria-hidden="true">
                     <UploadIcon size={24} />
                   </span>
-                  <strong>Drop a PDF here or click to choose one</strong>
-                  <small>PDF only · up to 20 MB</small>
+                  <strong>Drop a file here or click to choose one</strong>
+                  <small>PDF, Word, PowerPoint or text · up to 20 MB</small>
                 </label>
               )}
               {errors.file && (
@@ -322,7 +332,7 @@ export default function ResourceLibrary() {
           <div className="kd-field-wide kd-upload-actions">
             {mode === 'upload' ? (
               <button type="submit" className="kd-btn kd-btn-dark" disabled={busy || isPreview}>
-                <UploadIcon size={18} /> {busy ? 'Uploading and reading the PDF…' : 'Upload to library'}
+                <UploadIcon size={18} /> {busy ? 'Uploading and reading the file…' : 'Upload to library'}
               </button>
             ) : (
               <button type="submit" className="kd-btn kd-btn-dark">
@@ -348,7 +358,7 @@ export default function ResourceLibrary() {
           ))}
         </select>
         <span className="kd-muted kd-small">
-          {resources.length} of your resources{uploadedCount ? ` (${uploadedCount} uploaded PDF${uploadedCount === 1 ? '' : 's'})` : ''} · built-in
+          {resources.length} of your resources{uploadedCount ? ` (${uploadedCount} uploaded file${uploadedCount === 1 ? '' : 's'})` : ''} · built-in
           materials shown in grey
         </span>
       </div>
@@ -371,9 +381,7 @@ export default function ResourceLibrary() {
                       <span>
                         <strong>{opening === r.id ? `Opening ${r.title}…` : r.title}</strong>
                         <small>
-                          {uploaded
-                            ? `PDF · ${r.file.pages} page${r.file.pages === 1 ? '' : 's'} · ${formatBytes(r.file.size)}`
-                            : r.type}
+                          {resourceMeta(r)}
                           {r.competencyId ? ` · ${competencyById(r.competencyId)?.code}` : ''} · added {formatDate(r.addedAt)}
                           {r.note ? ` · ${r.note}` : ''}
                         </small>
@@ -383,7 +391,7 @@ export default function ResourceLibrary() {
                               <SparkleIcon size={11} /> Kasalig AI can read this
                             </span>
                           ) : (
-                            <span className="kd-res-badge is-warn">Scanned PDF · AI cannot read it</span>
+                            <span className="kd-res-badge is-warn">{unreadableReason(r)}</span>
                           ))}
                       </span>
                     </>
@@ -393,7 +401,7 @@ export default function ResourceLibrary() {
                       {uploaded ? (
                         <button type="button" className="kd-res-item is-link" onClick={() => open(r)} disabled={opening === r.id}>
                           {details}
-                          <span className="kd-sr-only"> (opens the PDF in a new tab)</span>
+                          <span className="kd-sr-only">{isViewable(r) ? ' (opens in a new tab)' : ' (downloads the file)'}</span>
                         </button>
                       ) : (
                         <a href={r.url} target="_blank" rel="noopener noreferrer" className="kd-res-item is-link">
